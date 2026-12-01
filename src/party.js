@@ -1,4 +1,4 @@
-// Set pieces of the greeting: the big red button, the dream house that builds itself,
+// Set pieces of the greeting: the launch pad, the dream house that builds itself,
 // the cake, the dance floor and the disco lights.
 import * as THREE from 'three';
 import { BoxBatch, makeSign } from './boxes.js';
@@ -12,42 +12,62 @@ const _c = new THREE.Color();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const UP = new THREE.Vector3(0, 1, 0);
 
-// --- «Видалити світ» -----------------------------------------------------------
+// --- the launch pad: a plate on a spring that throws her into the sky -----------
 
-export class DeleteButton {
+export class LaunchPad {
   constructor(scene) {
     this.group = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.3, 2.8), new THREE.MeshLambertMaterial({ color: 0x4a4a52 }));
-    base.position.y = 0.15;
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.1, 3.0), new THREE.MeshLambertMaterial({ color: 0xf2c14e }));
+    const dark = new THREE.MeshLambertMaterial({ color: 0x4a4a52 });
+    const steel = new THREE.MeshLambertMaterial({ color: 0xc3ccd6 });
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.1, 3.3), new THREE.MeshLambertMaterial({ color: 0xf2c14e }));
     stripe.position.y = 0.05;
-    this.cap = new THREE.Mesh(
-      new THREE.BoxGeometry(2.0, 0.4, 2.0),
-      new THREE.MeshLambertMaterial({ color: 0xe5352b, emissive: 0x7a0f0a })
-    );
-    this.cap.position.y = 0.5;
-    base.castShadow = this.cap.castShadow = true;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.26, 3.0), dark);
+    base.position.y = 0.13;
+    // The spring: flat rings, every other one turned, that squeeze together and fly apart.
+    this.coils = [0, 1, 2, 3, 4].map((i) => {
+      const ring = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.11, 1.5), steel);
+      ring.rotation.y = i % 2 ? Math.PI / 4 : 0;
+      ring.castShadow = true;
+      this.group.add(ring);
+      return ring;
+    });
+    this.plate = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.22, 2.4), new THREE.MeshLambertMaterial({ color: 0xff6fa8, emissive: 0x5a1030 }));
+    const gold = new THREE.MeshLambertMaterial({ color: 0xffd84d, emissive: 0x4a3a00 });
+    // An arrow pointing up the screen.
+    for (const s of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.24), gold);
+      wing.position.set(s * 0.28, 0.13, -0.15);
+      wing.rotation.y = s * 0.8;
+      this.plate.add(wing);
+    }
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 1.1), gold);
+    shaft.position.set(0, 0.13, 0.25);
+    this.plate.add(top, shaft);
+    top.castShadow = base.castShadow = true;
     base.receiveShadow = true;
-    this.sign = makeSign(['ВИДАЛИТИ', 'СВІТ'], { w: 3.6, h: 1.7, bg: '#e5352b', ink: '#ffffff', edge: '#7a0f0a' });
-    this.sign.position.set(0, 2.9, -2.4);
+    this.sign = makeSign(['СТАРТ', 'три · два · один'], { w: 3.6, h: 1.7, bg: '#ff6fa8', ink: '#ffffff', edge: '#a8104a' });
+    this.sign.position.set(0, 3.0, -2.5);
     this.sign.rotation.x = -0.45;
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.2, 0.2), new THREE.MeshLambertMaterial({ color: 0x4a4a52 }));
-    post.position.set(0, 1.1, -2.3);
-    // The beam of the spotlight.
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.3, 0.2), dark);
+    post.position.set(0, 1.15, -2.4);
     this.beam = new THREE.Mesh(
-      new THREE.ConeGeometry(3.4, 26, 20, 1, true),
+      new THREE.CylinderGeometry(1.5, 1.5, 24, 16, 1, true),
       new THREE.MeshBasicMaterial({
         color: 0xfff1c0, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending, fog: false,
       })
     );
-    this.beam.position.y = 13;
-    this.group.add(stripe, base, this.cap, this.sign, post, this.beam);
+    this.beam.position.y = 12;
+    this.group.add(stripe, base, this.plate, this.sign, post, this.beam);
     this.group.visible = false;
     scene.add(this.group);
     this.pos = new THREE.Vector3();
     this.t = 0;
-    this.pressed = false;
+    this.squeeze = 0;
+    this.kick = 0;
+    this.kickV = 0;
+    this.armed = false;
   }
 
   show(x, z) {
@@ -56,28 +76,43 @@ export class DeleteButton {
     this.group.visible = true;
     this.group.scale.setScalar(0.01);
     this.t = 0;
-    this.pressed = false;
+    this.squeeze = this.kick = this.kickV = 0;
+    this.armed = false;
   }
 
   hide() {
     this.group.visible = false;
   }
 
-  // True on the frame the goat stands on the cap.
+  // Height of the top of the plate in the world: where her hooves stand.
+  get top() {
+    return this.pos.y + this.plate.position.y + 0.11;
+  }
+
+  // Lets the squeezed spring go.
+  release() {
+    this.squeeze = 0;
+    this.kickV = 30;
+  }
+
+  // True on the frame she walks up to it.
   update(dt, time, goat) {
     if (!this.group.visible) return false;
     this.t += dt;
     const k = Math.min(1, this.t * 2.2);
     this.group.scale.setScalar(k * (1 + 0.35 * Math.sin(k * Math.PI)));
-    this.beam.material.opacity = 0.13 + 0.05 * Math.sin(time * 3);
-    if (this.pressed) {
-      this.cap.position.y += (0.36 - this.cap.position.y) * Math.min(1, dt * 20);
-      return false;
-    }
-    this.cap.position.y = 0.5 + Math.sin(time * 4) * 0.03;
+    this.beam.material.opacity = 0.12 + 0.05 * Math.sin(time * 3);
+    // The plate rides on the spring: pushed down while it is squeezed, thrown up when let go.
+    this.kickV += (-95 * this.kick - 7 * this.kickV) * dt;
+    this.kick += this.kickV * dt;
+    const shake = Math.sin(time * 47) * 0.025 * this.squeeze;
+    const y = Math.max(0.42, 1.05 - 0.6 * this.squeeze + this.kick);
+    this.plate.position.set(shake, y, 0);
+    this.coils.forEach((ring, i) => ring.position.set(shake * (i / 4), 0.3 + ((y - 0.4) * (i + 0.5)) / 5, 0));
+    if (this.armed) return false;
     const d = Math.hypot(goat.pos.x - this.pos.x, goat.pos.z - this.pos.z);
-    if (this.t > 0.8 && d < 1.25 && goat.pos.y - this.pos.y < 1.2) {
-      this.pressed = true;
+    if (this.t > 0.8 && d < 1.7 && goat.pos.y - this.pos.y < 1.6) {
+      this.armed = true;
       return true;
     }
     return false;

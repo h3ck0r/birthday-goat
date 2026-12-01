@@ -145,6 +145,18 @@ export class Goat {
     this.chuteOut = 0;
   }
 
+  // On the launch pad, and in the air above it: the story moves her.
+  ride(x, y, z, dt, flying) {
+    this.carried = true;
+    this.onGround = !flying;
+    this.vy = flying ? 20 : 0;
+    this.vel.set(0, 0);
+    this.clock += dt;
+    if (flying) this.heading += dt * 7;
+    this.pos.set(x, y, z);
+    this.animate(dt, 0, 0);
+  }
+
   // Hanging under the parachute: the story lowers her, she only dangles and turns.
   hang(x, y, z, dt, time) {
     this.carried = true;

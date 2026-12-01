@@ -6,7 +6,8 @@ const TEXT = {
   bun: 'Бажаю тобі бути такою ж файною, красивою булочкою, як ти є',
   coffee: 'Щоб кава завжди була смачною, тістечка ніколи не закінчувались…',
   cats: '…щоб всі котики тебе любили…',
-  button: '…а всі проблеми вирішувались кнопкою «видалити світ»',
+  fly: '…щоб кожна твоя мрія злітала високо-високо — прямо до успіху! 🚀',
+  land: '…а всі перемоги м\u2019яко приземлялись просто тобі в копитця 🪂',
   laugh: 'Бажаю тобі побільше приводів сміятись, поменше приводів нервуватись…',
   inner: '…і щоб твоя внутрішня козочка завжди була задоволена 🐐',
   best: 'Ну і пам’ятай, що ти в мене найкраща козюля',
@@ -283,7 +284,7 @@ export class Story {
     });
   }
 
-  // --- 4. the beach: a bun, doughnuts, cats and one red button -------------------
+  // --- 4. the beach: a bun, doughnuts, cats and a launch pad -------------------
 
   enter_beach() {
     const { goat, herd, input, cam, sound, ui } = this.c;
@@ -354,8 +355,8 @@ export class Story {
   }
 
   enter_button() {
-    const { goat, button, ui } = this.c;
-    ui.caption(TEXT.button);
+    const { goat, button: pad, ui } = this.c;
+    ui.caption(TEXT.fly);
     // Somewhere dry a few steps ahead of her.
     let x = goat.pos.x;
     let z = goat.pos.z - 6;
@@ -364,49 +365,82 @@ export class Story {
       z = BEACH.z - 4;
       if (Math.hypot(x - goat.pos.x, z - goat.pos.z) < 3) z += 8;
     }
-    button.show(x, z);
+    pad.show(x, z);
     this.c.sound.thud();
     this.c.cam.shake = 0.3;
-    this.c.setDim(0.42);
   }
 
   update_button(dt, time) {
-    const { button, goat, ui, camera } = this.c;
-    ui.spotlight(true, camera, button.pos);
-    this.once('hint', 4, () => this.task('Стань на червону кнопку!'));
-    if (button.update(dt, time, goat)) this.go('delete');
+    const { button: pad, goat } = this.c;
+    this.once('hint', 3, () => this.task('Стань на пружину ⤴'));
+    if (pad.update(dt, time, goat)) this.go('delete');
   }
 
+  // She is on the pad: three, two, one, and the spring throws her into the sky.
   enter_delete() {
-    const { input, sound, ui } = this.c;
+    const { input, ui, goat, cam, button: pad } = this.c;
     input.enabled = false;
     ui.caption('');
     this.task('');
+    this.from = { x: goat.pos.x, z: goat.pos.z };
+    // The camera comes down beside the pad, so the whole flight up can be seen.
+    cam.mode = 'orbit';
+    cam.orbit = { x: pad.pos.x, z: pad.pos.z, r: 13, h: 5.5, look: 1.6, speed: 0, a: 0.25 };
   }
 
   update_delete(dt, time) {
-    const { button, goat, ui, camera, herd, cats, bagels, cam } = this.c;
-    button.update(dt, time, goat);
-    ui.spotlight(true, camera, button.pos);
-    // Three, two, one in the middle of the screen, while everything goes dark.
-    const n = 3 - Math.floor(this.t / 0.85);
-    if (n >= 1 && n !== this.flags.n) {
-      this.flags.n = n;
-      ui.countdown(n);
-      this.c.sound.beep(n === 1);
+    const { button: pad, goat, ui, herd, cats, bagels, cam, sound, particles } = this.c;
+    pad.update(dt, time, goat);
+    const T = 2.55;
+    if (!this.flags.launch) {
+      const n = 3 - Math.floor(this.t / 0.85);
+      if (n >= 1 && n !== this.flags.n) {
+        this.flags.n = n;
+        ui.countdown(n);
+        sound.beep(n === 1);
+      }
+      // A hop onto the plate, then she rides it down as the spring is wound up.
+      pad.squeeze = Math.min(1, this.t / T);
+      const k = Math.min(1, this.t / 0.3);
+      goat.ride(
+        this.from.x + (pad.pos.x - this.from.x) * k,
+        pad.top + Math.sin(k * Math.PI) * 0.7,
+        this.from.z + (pad.pos.z - this.from.z) * k,
+        dt, false
+      );
+      if (this.t < T) return;
+      this.flags.launch = this.t;
+      this.vy = 50;
+      this.y = pad.top;
+      ui.countdown(null);
+      pad.release();
+      sound.spring();
+      sound.bleat(1.3);
+      cam.shake = 0.6;
+      particles.burst(pad.pos.x, pad.pos.y + 0.6, pad.pos.z, 40, [0xffffff, 0xf2deb0, 0xffd84d], 6, 4, 0.7);
+      ui.bubble('Ме-е-е-е-е!', goat.pos, 2.9, 1.2, 'goat');
+      return;
     }
-    ui.dark(Math.min(0.94, (this.t / 2.55) * 0.94));
-    if (this.t < 2.55) return;
-    // The old world is gone; the new one is the top of the island.
-    ui.countdown(null);
-    ui.dark(0);
+    // Up, up and away, with a white trail, until the sky swallows her.
+    const up = this.t - this.flags.launch;
+    this.vy -= 9 * dt;
+    this.y += this.vy * dt;
+    goat.ride(pad.pos.x, this.y, pad.pos.z, dt, true);
+    // The camera stays low and tilts up after her.
+    cam.orbit.look = this.y - pad.pos.y + 1;
+    cam.orbit.h = 3 + (this.y - pad.pos.y) * 0.12;
+    for (let i = 0; i < 3; i++) {
+      particles.spawn(pad.pos.x + (Math.random() - 0.5) * 0.8, this.y - Math.random() * 2, pad.pos.z + (Math.random() - 0.5) * 0.8,
+        (Math.random() - 0.5) * 2, -6, (Math.random() - 0.5) * 2, 0.7, pick([0xffffff, 0xffe9a8, 0xffd9ea]), 0);
+    }
+    ui.flash(Math.min(1, Math.max(0, (up - 0.85) / 0.5)));
+    if (up < 1.45) return;
+
+    // Above the clouds the island turns under her: she comes down over the hilltop.
     ui.flash(1);
-    ui.spotlight(false);
     this.c.beach.stop();
-    button.hide();
+    pad.hide();
     bagels.dismiss(0);
-    this.c.setDim(1);
-    // She comes down under a parachute, high above the middle of the hilltop.
     const ground = sampleHeight(SUMMIT.x, SUMMIT.z);
     this.drop = { y: ground + 36, ground, landed: 0 };
     goat.heading = 0;
@@ -425,7 +459,7 @@ export class Story {
 
   enter_summit() {
     const { ui, house, sound, goat, particles, cam } = this.c;
-    ui.caption('');
+    ui.caption(TEXT.land);
     house.start();
     // The new world starts with a bang: confetti from where she lands.
     const p = goat.pos;

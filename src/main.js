@@ -13,7 +13,7 @@ import { Goat } from './goat.js';
 import { Herd } from './herd.js';
 import { BigSign } from './sign.js';
 import { Bagels, Cats, Balloons } from './toys.js';
-import { DeleteButton, Party, Gift, createDreamHouse } from './party.js';
+import { LaunchPad, Party, Gift, createDreamHouse } from './party.js';
 import { Postcard } from './card.js';
 import { BeachLife, reserveBeach } from './beach.js';
 import { Particles, Petals, WindRibbons, Gulls, Hearts } from './fx.js';
@@ -149,7 +149,7 @@ async function boot() {
   bagels = new Bagels(scene);
   cats = new Cats(scene, ui);
   balloons = new Balloons(scene);
-  button = new DeleteButton(scene);
+  button = new LaunchPad(scene);
   party = new Party(scene, SUMMIT.x, SUMMIT.z);
   gift = new Gift(scene);
   beach = new BeachLife(scene);

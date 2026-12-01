@@ -343,6 +343,13 @@ export class Sound {
   heart() {
     [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => this.tone({ type: 'sine', from: f, dur: 0.7, gain: 0.09, at: i * 0.11, echo: true }));
   }
+  // "Boing" and a whoosh: the spring lets go.
+  spring() {
+    this.tone({ type: 'sine', from: 180, to: 900, dur: 0.5, gain: 0.2, vibrato: 60, vibRate: 28 });
+    this.tone({ type: 'triangle', from: 300, to: 1400, dur: 0.9, gain: 0.1, at: 0.05, echo: true });
+    this.hiss(1.3, 1800, 0.16, 0.05);
+  }
+
   // One tick of the countdown; the last one is higher and longer.
   beep(last) {
     this.tone({ type: 'square', from: last ? 880 : 520, dur: last ? 0.5 : 0.18, gain: 0.1, echo: true });
