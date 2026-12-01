@@ -23,11 +23,7 @@ import { UI } from './ui.js';
 import { Story, HOUSE } from './story.js';
 
 const RANKS = ['Домашня коза', 'Коза-втікачка', 'Коза-спортсменка', 'Літаюча коза'];
-const CLEARED = {
-  fence: ['Паркан? Який паркан?', 'Козюля втекла з ферми. Фермер ще спить.'],
-  hay: ['Сіно перестрибнуте, а не з’їдене', 'Сила волі: неймовірна.'],
-  stream: ['Сухі копита!', 'Кози не плавають. Кози літають.'],
-};
+const LAUGHS = ['Ха-ха-ме!', 'Хі-хі-хі!', 'Ме-ха-ха!', 'Юху-у!', 'Оце я!'];
 const BONKS = [
   'Бум! Розженися і стрибай вище', 'Ой! Перешкода виграла цей раунд',
   'Майже! Тисни СТРИБОК на бігу', 'Ріжки цілі? Тоді ще раз!',
@@ -166,7 +162,8 @@ async function boot() {
     setDim: (v) => (dimTarget = v),
   });
   input.onTap = (x, y) => story.tap(x, y);
-  window.game = { story, goat, herd, cam, camera, scene, renderer, input, sound, start };
+  // A handle for poking at the game from the console; `frame` lets a test step it by hand.
+  window.game = { story, goat, herd, cam, camera, scene, renderer, input, sound, start, frame };
 
   resize();
   refreshRank(false);
@@ -231,15 +228,16 @@ function handleEvents() {
     } else if (e.type === 'push') {
       if (e.id) ui.hint((e.tooHigh && TOO_HIGH[e.id]) || 'Розженися і тисни СТРИБОК — прямо на бігу!', 3.5);
     } else if (e.type === 'clear') {
+      // Over it! She gets a little better at jumping, twirls and laughs out loud.
       goat.levelUp();
-      const [title, sub] = CLEARED[e.id];
-      ui.toast(title, sub, `⬆ Стрибок вищий · Біг швидший · Тепер вона «${RANKS[Math.min(goat.level, RANKS.length - 1)]}»`);
       refreshRank(true);
+      goat.cheer();
       sound.levelUp();
-      sound.bleat(1.1);
-      goat.bleat();
-      ui.bubble(pick(BLEATS), goat.pos, 2.8, 1.3, 'goat');
+      sound.laugh();
+      ui.bubble(pick(LAUGHS), goat.pos, 2.9, 1.5, 'goat');
+      setTimeout(() => ui.bubble(pick(['😆', '🤣', '😄']), goat.pos, 3.3, 1.4, 'emoji'), 450);
       particles.burst(p.x, p.y + 1, p.z, 34, SPARK, 4.5, 7, 1.0, -9);
+      hearts.puff(p.x, p.y + 2, p.z, 3, 0.7);
     } else if (e.type === 'splash' || e.type === 'ocean') {
       sound.splash();
       particles.burst(e.x, e.y, e.z, 40, WATER, 3.5, 7, 0.9);

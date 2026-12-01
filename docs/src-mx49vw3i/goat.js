@@ -55,6 +55,7 @@ export class Goat {
     this.spin = 0;
     this.carried = false;
     this.face = null;
+    this.cheerT = 0;
     this.blowT = 0;
     this.chuteOut = 0;
     this.eatT = 0;
@@ -183,6 +184,11 @@ export class Goat {
 
   eat(seconds) {
     this.eatT = seconds;
+  }
+
+  // A happy twirl; she keeps running wherever the player steers.
+  cheer() {
+    this.cheerT = 1;
   }
 
   // Turn towards a point and blow at it.
@@ -443,6 +449,16 @@ export class Goat {
     }
     this.pitch += (pitch - this.pitch) * (1 - Math.exp(-dt * 10));
     this.tilt.rotation.x = this.pitch;
+    if (this.cheerT > 0) {
+      // One full turn on the spot and two little hops on top of whatever she is doing.
+      this.cheerT = Math.max(0, this.cheerT - dt / 0.95);
+      const u = 1 - this.cheerT;
+      const ease = u * u * (3 - 2 * u);
+      this.tilt.rotation.y = ease * Math.PI * 2;
+      this.tilt.position.y += Math.abs(Math.sin(u * Math.PI * 2)) * 0.55;
+    } else {
+      this.tilt.rotation.y = 0;
+    }
 
     if (this.legs.length) {
       // Diagonal pairs move together: legs[0..1] are one pair, legs[2..3] the other.

@@ -298,6 +298,32 @@ export class Sound {
     this.tone({ type: 'sine', from: 900 + Math.random() * 500, to: 200, dur: 0.35, gain: 0.07 });
   }
 
+  // "Ме-хе-хе-хе": a string of short bleats, each a little lower than the last.
+  laugh() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const base = 1.25 + Math.random() * 0.15;
+    for (let i = 0; i < 6; i++) {
+      const t = ctx.currentTime + 0.05 + i * 0.115;
+      const pitch = base * (1 - i * 0.045);
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(520 * pitch, t);
+      o.frequency.linearRampToValueAtTime(430 * pitch, t + 0.09);
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.value = 1500 * pitch;
+      f.Q.value = 2.5;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.13 * (1 - i * 0.08), t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.095);
+      o.connect(f).connect(g).connect(this.master);
+      o.start(t);
+      o.stop(t + 0.11);
+    }
+  }
+
   setRumble(level) {
     this.rumbleLevel = level;
   }
