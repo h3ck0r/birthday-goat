@@ -95,7 +95,7 @@ export class Story {
     cam.mode = 'follow';
     ui.showRank(true);
     ui.bubble('Юху-у!', goat.pos, 2.8, 1.4, 'goat');
-    ui.hint('Пригоди починаються! Попереду паркан — розженися і тисни СТРИБОК', 6);
+    ui.hint('Попереду паркан: розженися і тисни СТРИБОК', 6);
     this.go('adventure');
   }
 
@@ -323,7 +323,7 @@ export class Story {
     const n = Math.min(5, bagels.eaten);
     if (this.t > 3.5 && n !== this.flags.shown) {
       this.flags.shown = n;
-      this.task(`Спіймай і з’їж 5 пончиків: ${n}/5 🍩`);
+      this.task(`З’їж 5 пончиків: ${n}/5 🍩`);
     }
     if (bagels.eaten >= 5) {
       this.task('');
@@ -344,7 +344,7 @@ export class Story {
     const n = Math.min(3, cats.petted);
     if (this.t > 5 && n !== this.flags.shown) {
       this.flags.shown = n;
-      this.task(`Погладь 3 котиків — тикни на них: ${n}/3 🐈`);
+      this.task(`Тикни на 3 котиків: ${n}/3 🐈`);
     }
     if (cats.petted >= 3 && !this.flags.done) this.flags.done = this.t;
     if (this.flags.done && this.t > this.flags.done + 1.4) {
@@ -473,7 +473,7 @@ export class Story {
   }
 
   update_laugh() {
-    this.once('task', 1.5, () => !this.flags.laughed && this.task('Тисни «Ме-е!» — посмійся від душі 😄'));
+    this.once('task', 1.5, () => !this.flags.laughed && this.task('Тисни «Ме-е!» 😄'));
     if (this.flags.laughed && this.t > this.flags.laughed + 2.4) this.go('chew');
   }
 
@@ -555,7 +555,7 @@ export class Story {
 
   update_party() {
     const { goat, hearts, party } = this.c;
-    this.once('hint', 3.5, () => this.task('Застрибни на торт — ярус за ярусом, як по сходинках!'));
+    this.once('hint', 3.5, () => this.task('Застрибуй на торт, ярус за ярусом ⤴'));
     if (Math.random() < 0.12) hearts.puff(goat.pos.x, goat.pos.y + 2.2, goat.pos.z, 1, 0.5);
     this.festive(3);
     if (party.onTop(goat)) this.go('candles');

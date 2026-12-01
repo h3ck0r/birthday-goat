@@ -168,6 +168,7 @@ export class UI {
     $('rank').classList.toggle('hidden', !on);
     $('pips').classList.toggle('hidden', !on);
     $('feed').classList.toggle('out', !on);
+    $('hint').classList.toggle('low', on);
   }
   showControls(on) {
     $('controls').classList.toggle('hidden', !on);
