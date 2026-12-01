@@ -56,6 +56,7 @@ export class Goat {
     this.carried = false;
     this.face = null;
     this.blowT = 0;
+    this.chuteOut = 0;
     this.eatT = 0;
     this.clock = 0;
     this.grow = 1;
@@ -106,6 +107,65 @@ export class Goat {
     hat.position.set(0, 0.36, 0.06);
     hat.rotation.set(-0.3, 0, 0.12);
     this.head.add(hat);
+
+    // A blocky parachute, folded away until the story needs it.
+    this.chute = new THREE.Group();
+    const cream = new THREE.MeshLambertMaterial({ color: 0xfff3dc });
+    const arch = [-0.42, -0.12, 0, -0.12, -0.42];
+    arch.forEach((dy, i) => {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.42, 3.4), i % 2 ? cream : pink);
+      strip.position.set((i - 2) * 0.76, 5.1 + dy, 0);
+      strip.rotation.z = (2 - i) * 0.2;
+      strip.castShadow = true;
+      this.chute.add(strip);
+    });
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.24, 1.6), gold);
+    cap.position.y = 5.42;
+    this.chute.add(cap);
+    const cord = new THREE.MeshLambertMaterial({ color: 0x5a3a22 });
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const a = new THREE.Vector3(sx * 1.75, 4.6, sz * 1.5);
+      const b = new THREE.Vector3(sx * 0.3, 1.45, sz * 0.4);
+      const line = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1, 0.045), cord);
+      line.position.copy(a).add(b).multiplyScalar(0.5);
+      line.scale.y = a.distanceTo(b);
+      line.quaternion.setFromUnitVectors(up, a.clone().sub(b).normalize());
+      this.chute.add(line);
+    }
+    this.chute.visible = false;
+    this.root.add(this.chute);
+  }
+
+  parachute(on) {
+    this.chute.visible = on;
+    this.chute.scale.setScalar(1);
+    this.chute.position.set(0, 0, 0);
+    this.chuteOut = 0;
+  }
+
+  // Hanging under the parachute: the story lowers her, she only dangles and turns.
+  hang(x, y, z, dt, time) {
+    this.carried = true;
+    this.onGround = false;
+    this.vy = -2;
+    this.vel.set(0, 0);
+    this.clock += dt;
+    this.heading += dt * 0.6;
+    this.pos.set(x, y, z);
+    this.animate(dt, 0, 0);
+    this.tilt.rotation.z = Math.sin(time * 1.7) * 0.16;
+    this.chute.rotation.z = -Math.sin(time * 1.7 - 0.6) * 0.07;
+  }
+
+  // Feet on the ground: the canopy lets go and drifts off.
+  land() {
+    this.carried = false;
+    this.onGround = true;
+    this.vy = 0;
+    this.tilt.rotation.z = 0;
+    this.squashV = -6;
+    this.chuteOut = 0.6;
   }
 
   // The herd has her: the story moves her, she only gallops along.
@@ -173,6 +233,13 @@ export class Goat {
     const p = this.pos;
     this.clock += dt;
     this.grow = Math.min(1, this.grow + dt * 1.6);
+    if (this.chuteOut > 0) {
+      this.chuteOut -= dt;
+      this.chute.scale.setScalar(Math.max(0.001, this.chuteOut / 0.6));
+      this.chute.position.y += dt * 4;
+      this.chute.position.x += dt * 3;
+      if (this.chuteOut <= 0) this.chute.visible = false;
+    }
     if (this.eatT > 0) {
       this.eatT -= dt;
       input = { x: 0, y: 0 };

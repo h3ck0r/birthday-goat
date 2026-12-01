@@ -25,7 +25,7 @@ export class Story {
     this.phase = 'start';
     this.t = 0;
     this.flags = {};
-    this.summitAt = { x: SUMMIT.x - 1.5, z: SUMMIT.z + 13 };
+    this.summitAt = { x: SUMMIT.x, z: SUMMIT.z };
   }
 
   go(phase) {
@@ -406,14 +406,17 @@ export class Story {
     button.hide();
     bagels.dismiss(0);
     this.c.setDim(1);
-    goat.respawn(this.summitAt.x, this.summitAt.z);
-    goat.vy = 0;
+    // She comes down under a parachute, high above the middle of the hilltop.
+    const ground = sampleHeight(SUMMIT.x, SUMMIT.z);
+    this.drop = { y: ground + 36, ground, landed: 0 };
     goat.heading = 0;
-    goat.checkpoint = { ...this.summitAt };
+    goat.parachute(true);
+    goat.hang(SUMMIT.x, this.drop.y, SUMMIT.z, 0, 0);
+    goat.checkpoint = { x: pathX(SUMMIT.z + 11), z: SUMMIT.z + 11 };
     herd.scatter(SUMMIT.x, SUMMIT.z, 13, 30);
-    cats.bring(this.summitAt.x, this.summitAt.z);
+    cats.bring(SUMMIT.x, SUMMIT.z);
     cam.mode = 'orbit';
-    cam.orbit = { x: SUMMIT.x, z: SUMMIT.z, r: 30, h: 13, speed: 0.22, a: 0.5 };
+    cam.orbit = { x: SUMMIT.x, z: SUMMIT.z, r: 20, h: 43, look: 37, speed: 0.55, a: 0.5 };
     cam.snap = true;
     this.go('summit');
   }
@@ -435,15 +438,34 @@ export class Story {
   }
 
   update_summit(dt, time) {
-    const { ui, cam, input } = this.c;
+    const { ui, cam, input, goat, particles, sound } = this.c;
     ui.flash(Math.max(0, 1 - this.t / 1.3));
-    this.once('walk', 6.5, () => {
+    const d = this.drop;
+    if (!d.landed) {
+      // Drifting down, swinging a little, while the camera circles her.
+      d.y = Math.max(d.ground, d.y - 6.2 * dt);
+      const high = Math.min(1, (d.y - d.ground) / 14);
+      goat.hang(SUMMIT.x + Math.sin(time * 0.9) * 1.8 * high, d.y, SUMMIT.z + Math.cos(time * 0.7) * 1.4 * high, dt, time);
+      cam.orbit.look = d.y - d.ground + 2.5;
+      cam.orbit.h = cam.orbit.look + 5;
+      if (d.y > d.ground) return;
+      d.landed = this.t;
+      goat.land();
+      sound.land();
+      sound.bleat(1.1);
+      cam.shake = 0.25;
+      particles.burst(goat.pos.x, goat.pos.y + 0.2, goat.pos.z, 26, [0xd9c08a, 0xe9dcb8, 0xffffff], 4, 2.5, 0.6);
+      ui.bubble('Та-дам!', goat.pos, 2.8, 1.5, 'goat');
+      return;
+    }
+    this.once('walk', d.landed + 0.9, () => {
       cam.mode = 'follow';
       cam.zoom = 1.25;
       input.enabled = true;
     });
-    // The present waits on the doorstep of the dream house.
-    if (this.present(dt, time, 7, () => this.spot(HOUSE.x, HOUSE.z + 6.5, 0))) this.go('laugh');
+    // The present stands on the road a few steps below her, well inside the picture.
+    const place = () => ({ x: pathX(SUMMIT.z + 5), z: SUMMIT.z + 5 });
+    if (this.present(dt, time, d.landed + 1.6, place)) this.go('laugh');
   }
 
   enter_laugh() {
