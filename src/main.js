@@ -15,6 +15,7 @@ import { BigSign } from './sign.js';
 import { Bagels, Cats, Balloons } from './toys.js';
 import { DeleteButton, Party, Gift, createDreamHouse } from './party.js';
 import { Postcard } from './card.js';
+import { BeachLife, reserveBeach } from './beach.js';
 import { Particles, Petals, WindRibbons, Gulls, Hearts } from './fx.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
@@ -98,7 +99,7 @@ const cam = { mode: 'title', zoom: 1, fit: 1, shake: 0, orbit: null, snap: true,
 const SIGN_Z = 90;
 let clock = 0;
 let ocean, grass, herd, particles, petals, ribbons, gulls, farm, obst, clouds;
-let sign, bagels, cats, balloons, button, house, party, story, hearts, gift, card;
+let sign, bagels, cats, balloons, button, house, party, story, hearts, gift, card, beach;
 
 function refreshRank(pop) {
   ui.setRank(RANKS[Math.min(goat.level, RANKS.length - 1)], Math.round((goat.apex / 1.35) * 100), pop);
@@ -118,6 +119,8 @@ async function boot() {
 
   // Keep the stage clear where the sign floats and where the party will be.
   circles.push({ x: START.x, z: SIGN_Z + 3, r: 15, soft: true }, { x: SUMMIT.x, z: SUMMIT.z, r: 26, soft: true });
+
+  reserveBeach();
 
   const batch = new BoxBatch(7);
   farm = buildFarm(batch, scene);
@@ -153,12 +156,13 @@ async function boot() {
   button = new DeleteButton(scene);
   party = new Party(scene, SUMMIT.x, SUMMIT.z);
   gift = new Gift(scene);
+  beach = new BeachLife(scene);
   card = new Postcard();
   await card.load('./assets/card.png');
   card.bind(canvas);
 
   story = new Story({
-    goat, herd, ui, sound, input, particles, hearts, sign, bagels, cats, balloons, button, house, party, gift, card, cam, camera,
+    goat, herd, ui, sound, input, particles, hearts, sign, bagels, cats, balloons, button, house, party, gift, card, beach, cam, camera,
     setDim: (v) => (dimTarget = v),
   });
   input.onTap = (x, y) => story.tap(x, y);
@@ -384,6 +388,7 @@ function frame(now) {
     t, beat
   );
   balloons.update(dt, t);
+  beach.update(dt, t, goat, { particles, ui, sound });
   house.update(dt, () => limited('block', 0.05, () => sound.pop()));
   if (party.update(dt, t, beat)) {
     sound.thud();

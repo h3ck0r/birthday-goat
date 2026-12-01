@@ -280,13 +280,10 @@ export class Sound {
   heart() {
     [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => this.tone({ type: 'sine', from: f, dur: 0.7, gain: 0.09, at: i * 0.11, echo: true }));
   }
-  // The world is being deleted: bleeps falling down a staircase, then silence.
-  deleteWorld() {
-    for (let i = 0; i < 14; i++) {
-      this.tone({ type: 'square', from: 1200 * Math.pow(0.86, i), dur: 0.09, gain: 0.07, at: i * 0.08 });
-    }
-    this.hiss(1.2, 500, 0.12, 0.2);
-    this.tone({ type: 'sine', from: 880, to: 1760, dur: 0.6, gain: 0.12, at: 1.35, echo: true });
+  // One tick of the countdown; the last one is higher and longer.
+  beep(last) {
+    this.tone({ type: 'square', from: last ? 880 : 520, dur: last ? 0.5 : 0.18, gain: 0.1, echo: true });
+    this.tone({ type: 'sine', from: last ? 440 : 260, dur: last ? 0.6 : 0.25, gain: 0.12 });
   }
 
   // --- disco "Happy Birthday" ---------------------------------------------------

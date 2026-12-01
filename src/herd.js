@@ -162,6 +162,7 @@ export class Herd {
         if (this.dry(g.home.x, g.home.z)) break;
       }
       g.mode = 'mill';
+      g.roll = g.pitch = 0;
       g.state = 'walk';
       g.tx = g.home.x;
       g.tz = g.home.z;
@@ -314,6 +315,11 @@ export class Herd {
     const c = this.center;
     for (const g of this.goats) {
       if (g.mode === 'hidden') continue;
+      if (g.mode === 'puppet') {
+        // Somebody else (the beach) moves and poses this one.
+        this.write(g, g.legs || 0);
+        continue;
+      }
       const dx = g.x - pp.x;
       const dz = g.z - pp.z;
       const dist = Math.hypot(dx, dz);
@@ -401,17 +407,20 @@ export class Herd {
       g.nod += (nod - g.nod) * (1 - Math.exp(-dt * 5));
       g.pos.set(g.x, Math.max(sampleHeight(g.x, g.z), 0.2) + g.hop, g.z);
 
-      // Six matrices: body, head, four legs.
-      const swing = Math.sin(g.phase) * Math.min(1, g.speed / 1.5) * 0.7;
-      _root.compose(g.pos, _q.setFromEuler(_e.set(0, g.heading, 0)), _s.setScalar(g.scale));
-      const i = g.i;
-      this.meshes[0].setMatrixAt(i, _root);
-      for (let p = 1; p < 6; p++) {
-        const angle = p === 1 ? g.nod : p < 4 ? (p === 2 ? swing : swing) : -swing;
-        _local.makeRotationX(angle).setPosition(this.pivots[p]);
-        this.meshes[p].setMatrixAt(i, _out.multiplyMatrices(_root, _local));
-      }
+      this.write(g, Math.sin(g.phase) * Math.min(1, g.speed / 1.5) * 0.7);
     }
     for (const m of this.meshes) m.instanceMatrix.needsUpdate = true;
+  }
+
+  // Six matrices: body, head, four legs. Diagonal legs swing together.
+  write(g, swing) {
+    _root.compose(g.pos, _q.setFromEuler(_e.set(g.pitch || 0, g.heading, g.roll || 0, 'YXZ')), _s.setScalar(g.scale));
+    const i = g.i;
+    this.meshes[0].setMatrixAt(i, _root);
+    for (let p = 1; p < 6; p++) {
+      const angle = p === 1 ? g.nod : p < 4 ? swing : -swing;
+      _local.makeRotationX(angle).setPosition(this.pivots[p]);
+      this.meshes[p].setMatrixAt(i, _out.multiplyMatrices(_root, _local));
+    }
   }
 }

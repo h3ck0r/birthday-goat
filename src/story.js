@@ -5,7 +5,7 @@ import { OBSTACLES, BEACH, SUMMIT, lineZ, pathX, sampleHeight, sandMask, steepne
 const TEXT = {
   bun: 'Бажаю тобі бути такою ж файною, красивою булочкою, як ти є',
   coffee: 'Щоб кава завжди була смачною, тістечка ніколи не закінчувались…',
-  cats: '…щоб котики всюди тебе любили…',
+  cats: '…щоб всі котики тебе любили…',
   button: '…а всі проблеми вирішувались кнопкою «видалити світ»',
   laugh: 'Бажаю тобі побільше приводів сміятись, поменше приводів нервуватись…',
   inner: '…і щоб твоя внутрішня козочка завжди була задоволена 🐐',
@@ -295,6 +295,7 @@ export class Story {
     goat.vy = 9;
     goat.onGround = false;
     goat.checkpoint = { x: BEACH.x, z: BEACH.z };
+    this.c.beach.start(herd);
     input.enabled = true;
     cam.zoom = 1.12;
     sound.setRumble(0);
@@ -305,7 +306,8 @@ export class Story {
 
   update_beach(dt, time) {
     const { goat } = this.c;
-    if (this.present(dt, time, 2.2, () => this.spot(goat.pos.x, goat.pos.z, 7), 'cup')) this.go('bagels');
+    // The cup waits a little inland, clear of the volleyball court and the towels.
+    if (this.present(dt, time, 2.2, () => this.spot(BEACH.x - 7, BEACH.z + 1, 0), 'cup')) this.go('bagels');
   }
 
   enter_bagels() {
@@ -378,7 +380,6 @@ export class Story {
   enter_delete() {
     const { input, sound, ui } = this.c;
     input.enabled = false;
-    sound.deleteWorld();
     ui.caption('');
     this.task('');
   }
@@ -387,12 +388,21 @@ export class Story {
     const { button, goat, ui, camera, herd, cats, bagels, cam } = this.c;
     button.update(dt, time, goat);
     ui.spotlight(true, camera, button.pos);
-    ui.deleteDialog(this.t / 1.35);
-    ui.flash(Math.max(0, (this.t - 1.5) / 0.45));
-    if (this.t < 2.0) return;
+    // Three, two, one in the middle of the screen, while everything goes dark.
+    const n = 3 - Math.floor(this.t / 0.85);
+    if (n >= 1 && n !== this.flags.n) {
+      this.flags.n = n;
+      ui.countdown(n);
+      this.c.sound.beep(n === 1);
+    }
+    ui.dark(Math.min(0.94, (this.t / 2.55) * 0.94));
+    if (this.t < 2.55) return;
     // The old world is gone; the new one is the top of the island.
-    ui.deleteDialog(null);
+    ui.countdown(null);
+    ui.dark(0);
+    ui.flash(1);
     ui.spotlight(false);
+    this.c.beach.stop();
     button.hide();
     bagels.dismiss(0);
     this.c.setDim(1);
@@ -411,10 +421,17 @@ export class Story {
   // --- 5. the top of the island: creative mode ---------------------------------
 
   enter_summit() {
-    const { ui, house, sound } = this.c;
+    const { ui, house, sound, goat, particles, cam } = this.c;
     ui.caption('');
     house.start();
+    // The new world starts with a bang: confetti from where she lands.
+    const p = goat.pos;
+    particles.burst(p.x, p.y + 1.5, p.z, 170, CONFETTI, 12, 10, 1.9, -7);
+    particles.burst(p.x, p.y + 4, p.z, 80, CONFETTI, 6, 14, 2.2, -6);
+    sound.thud();
+    sound.firework();
     sound.poof();
+    cam.shake = 0.6;
   }
 
   update_summit(dt, time) {
@@ -456,7 +473,8 @@ export class Story {
       sound.bleat(0.95);
       ui.bubble('Смакота!', goat.pos, 2.8, 1.4, 'goat');
     });
-    if (this.present(dt, time, 4.8, () => this.spot(goat.pos.x, goat.pos.z, 7))) this.go('heart');
+    // This present waits in the very middle of the hilltop.
+    if (this.present(dt, time, 4.8, () => ({ x: SUMMIT.x, z: SUMMIT.z }))) this.go('heart');
   }
 
   // --- 6. the heart ---------------------------------------------------------------
@@ -493,12 +511,8 @@ export class Story {
       ui.bubble('❤️', goat.pos, 2.6, 2.2, 'emoji');
     }
     if (!this.flags.formed) return;
-    // The last present sits in the middle of the heart (or a step away, if she stands there).
-    const place = () => {
-      const h = this.heart;
-      const z = h.z - h.half * 0.25;
-      return Math.hypot(goat.pos.x - h.x, goat.pos.z - z) < 2.5 ? { x: h.x, z: z + h.half * 0.55 } : { x: h.x, z };
-    };
+    // The last present stands in the middle of the road, just below where the party will be.
+    const place = () => ({ x: pathX(SUMMIT.z + 11), z: SUMMIT.z + 11 });
     if (this.present(dt, time, this.flags.formed + 1.6, place)) this.go('party');
   }
 

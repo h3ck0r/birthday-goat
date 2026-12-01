@@ -137,14 +137,20 @@ export class UI {
     el.style.setProperty('--y', `${(-v.y * 0.5 + 0.5) * 100}%`);
   }
 
-  // progress 0..1 shows the "delete world" dialog; null hides it.
-  deleteDialog(progress) {
-    const el = $('deleteDlg');
-    el.classList.toggle('hidden', progress === null);
-    if (progress === null) return;
-    const pct = Math.round(Math.min(1, progress) * 100);
-    $('deleteFill').style.width = `${pct}%`;
-    $('deletePct').textContent = pct < 100 ? `Видаляємо проблеми… ${pct}%` : 'Проблем не знайдено ✔';
+  // A big number in the middle of the screen; null takes it away.
+  countdown(n) {
+    const el = $('count');
+    el.classList.toggle('hidden', n === null);
+    if (n === null) return;
+    el.textContent = String(n);
+    el.classList.remove('tick');
+    void el.offsetWidth;
+    el.classList.add('tick');
+  }
+
+  // Blackness over everything, 0..1.
+  dark(opacity) {
+    $('dark').style.opacity = String(opacity);
   }
 
   flash(opacity) {
