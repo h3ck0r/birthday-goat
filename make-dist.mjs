@@ -15,7 +15,11 @@ await mkdir(to('vendor', 'addons', 'loaders'), { recursive: true });
 await mkdir(to('vendor', 'addons', 'utils'), { recursive: true });
 await mkdir(to('vendor', 'fonts'), { recursive: true });
 
-await cp(from('src'), to('src'), { recursive: true });
+// The scripts go into a folder with a fresh name on every build. Browsers and phones keep
+// scripts for a while; a new address makes them fetch the new version on the next reload.
+const version = Date.now().toString(36);
+const srcDir = `src-${version}`;
+await cp(from('src'), to(srcDir), { recursive: true });
 await cp(from('assets'), to('assets'), { recursive: true });
 
 // three.js and the two helpers the game imports.
@@ -33,7 +37,9 @@ for (const [, pkg, file] of fonts) {
 html = html
   .replace(/\.\/node_modules\/@fontsource\/[\w-]+\/files\//g, './vendor/fonts/')
   .replace('./node_modules/three/build/three.module.js', './vendor/three.module.min.js')
-  .replace('./node_modules/three/examples/jsm/', './vendor/addons/');
+  .replace('./node_modules/three/examples/jsm/', './vendor/addons/')
+  .replace('./src/main.js', `./${srcDir}/main.js`);
+if (!html.includes(srcDir)) throw new Error('index.html does not load the versioned scripts');
 if (html.includes('node_modules')) throw new Error('index.html still points into node_modules');
 await writeFile(to('index.html'), html);
 // Tells GitHub Pages to serve the files as they are.
@@ -57,4 +63,4 @@ async function size(dir) {
   return { total, count };
 }
 const { total, count } = await size(dist);
-console.log(`docs is ready: ${count} files, ${(total / 1048576).toFixed(1)} MB`);
+console.log(`docs is ready: ${count} files, ${(total / 1048576).toFixed(1)} MB, scripts in ${srcDir}`);

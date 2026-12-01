@@ -183,6 +183,13 @@ function start() {
 }
 
 document.getElementById('playBtn').addEventListener('click', start);
+// Every later tap makes sure the sound is still awake (phones put it to sleep readily).
+for (const type of ['pointerdown', 'touchend', 'keydown']) {
+  window.addEventListener(type, () => sound.ctx && sound.wake(), { passive: true });
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && sound.ctx && sound.ctx.state !== 'running') sound.ctx.resume().catch(() => {});
+});
 document.getElementById('againBtn').addEventListener('click', () => location.reload());
 document.getElementById('cardBtn').addEventListener('click', () => story.showCard(!card.shown));
 document.getElementById('muteBtn').addEventListener('click', (e) => {

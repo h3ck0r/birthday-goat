@@ -19,15 +19,52 @@ export class Sound {
     this.step = 0;
   }
 
+  // Phones are stricter than desktops. An iPhone with its ringer switched to silent mutes
+  // everything a page synthesises unless the page is also playing "media", so a silent,
+  // looping <audio> element is kept running; and any context may be found suspended after
+  // the screen was locked or another app took the sound. Call from inside a tap.
+  wake() {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    } catch {
+      // Older Safari: the silent track below does the same job.
+    }
+    if (!this.silent) {
+      // Half a second of silence as a WAV file, built here so nothing has to be downloaded.
+      const rate = 8000;
+      const n = rate / 2;
+      const wav = new DataView(new ArrayBuffer(44 + n));
+      const text = (at, str) => [...str].forEach((ch, i) => wav.setUint8(at + i, ch.charCodeAt(0)));
+      text(0, 'RIFF');
+      wav.setUint32(4, 36 + n, true);
+      text(8, 'WAVEfmt ');
+      wav.setUint32(16, 16, true);
+      wav.setUint16(20, 1, true);
+      wav.setUint16(22, 1, true);
+      wav.setUint32(24, rate, true);
+      wav.setUint32(28, rate, true);
+      wav.setUint16(32, 1, true);
+      wav.setUint16(34, 8, true);
+      text(36, 'data');
+      wav.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) wav.setUint8(44 + i, 128);
+      this.silent = new Audio(URL.createObjectURL(new Blob([wav.buffer], { type: 'audio/wav' })));
+      this.silent.loop = true;
+      this.silent.setAttribute('playsinline', '');
+      this.silent.setAttribute('x-webkit-airplay', 'deny');
+    }
+    if (this.silent.paused) this.silent.play().catch(() => {});
+    if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+  }
+
   // Browsers allow audio only after a tap.
   start() {
-    if (this.ctx) {
-      this.ctx.resume();
-      return;
-    }
+    this.wake();
+    if (this.ctx) return;
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
     const ctx = (this.ctx = new Ctx());
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     this.master = ctx.createGain();
     this.master.gain.value = this.muted ? 0 : 0.9;
     this.master.connect(ctx.destination);
