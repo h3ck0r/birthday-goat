@@ -222,6 +222,17 @@
     #caption { top: 68px; }
   }
 </style>
+<script>
+(function () {
+  var built = 'mx4a4koh';
+  fetch('./version.json?' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j.v && j.v !== built && location.search.indexOf('v=' + j.v) < 0) location.replace(location.pathname + '?v=' + j.v);
+    })
+    .catch(function () {});
+})();
+</script>
 <script type="importmap">
 {
   "imports": {
@@ -282,6 +293,6 @@
   <div>Козочка взуває копита…</div>
 </div>
 
-<script type="module" src="./src-mx49znb1/main.js"></script>
+<script type="module" src="./src-mx4a4koh/main.js"></script>
 </body>
 </html>

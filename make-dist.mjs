@@ -40,6 +40,25 @@ html = html
   .replace('./node_modules/three/examples/jsm/', './vendor/addons/')
   .replace('./src/main.js', `./${srcDir}/main.js`);
 if (!html.includes(srcDir)) throw new Error('index.html does not load the versioned scripts');
+
+// A browser may keep the page itself for ten minutes (longer on a phone that never closes its
+// tabs). So the page asks the server which build is current, never from cache, and if it is
+// not the one it was built with, it reopens itself under a new address, which no cache holds.
+const check = `<script>
+(function () {
+  var built = '${version}';
+  fetch('./version.json?' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j.v && j.v !== built && location.search.indexOf('v=' + j.v) < 0) location.replace(location.pathname + '?v=' + j.v);
+    })
+    .catch(function () {});
+})();
+</script>
+`;
+if (!html.includes('<script type="importmap">')) throw new Error('index.html has no import map to put the version check before');
+html = html.replace('<script type="importmap">', check + '<script type="importmap">');
+await writeFile(to('version.json'), JSON.stringify({ v: version }));
 if (html.includes('node_modules')) throw new Error('index.html still points into node_modules');
 await writeFile(to('index.html'), html);
 // Tells GitHub Pages to serve the files as they are.
