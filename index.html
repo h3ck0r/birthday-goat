@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>З Днем народження, Анастасійко! 🐐</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎂</text></svg>">
+<style>
+  @font-face { font-family: Nunito; font-weight: 700; font-display: swap; src: url(./node_modules/@fontsource/nunito/files/nunito-cyrillic-700-normal.woff2) format('woff2'); unicode-range: U+0400-04FF, U+0490-0491, U+2116; }
+  @font-face { font-family: Nunito; font-weight: 900; font-display: swap; src: url(./node_modules/@fontsource/nunito/files/nunito-cyrillic-900-normal.woff2) format('woff2'); unicode-range: U+0400-04FF, U+0490-0491, U+2116; }
+  @font-face { font-family: Nunito; font-weight: 700; font-display: swap; src: url(./node_modules/@fontsource/nunito/files/nunito-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2010-2027, U+2190-21FF; }
+  @font-face { font-family: Nunito; font-weight: 900; font-display: swap; src: url(./node_modules/@fontsource/nunito/files/nunito-latin-900-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2010-2027, U+2190-21FF; }
+
+  @font-face { font-family: "Marck Script"; font-weight: 400; font-display: swap; src: url(./node_modules/@fontsource/marck-script/files/marck-script-cyrillic-400-normal.woff2) format('woff2'); unicode-range: U+0400-04FF, U+0490-0491; }
+  @font-face { font-family: "Marck Script"; font-weight: 400; font-display: swap; src: url(./node_modules/@fontsource/marck-script/files/marck-script-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF; }
+
+  :root {
+    --cream: #fff6e4;
+    --ink: #5a3a22;
+    --ink-soft: #8a6a4c;
+    --orange: #f08a3c;
+    --orange-dark: #c9631c;
+    --green: #6cbf47;
+    --green-dark: #4a9a2c;
+    --line: #e8cfa3;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #ffdcb8;
+    font-family: Nunito, "Segoe UI", system-ui, sans-serif; font-weight: 700; color: var(--ink);
+    user-select: none; -webkit-user-select: none; touch-action: none; overscroll-behavior: none;
+  }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hidden { display: none !important; }
+
+  /* Morning light: a warm corner and a soft vignette over the 3D picture. */
+  #warm {
+    position: fixed; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(120% 90% at 100% 0%, rgba(255, 214, 150, 0.34), rgba(255, 214, 150, 0) 55%),
+      radial-gradient(120% 120% at 50% 45%, rgba(40, 20, 10, 0) 62%, rgba(60, 30, 20, 0.28) 100%);
+  }
+
+  /* --- HUD --- */
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  .card {
+    background: var(--cream); border: 3px solid var(--line); border-radius: 18px;
+    box-shadow: 0 5px 0 rgba(90, 58, 34, 0.18), 0 10px 24px rgba(90, 58, 34, 0.18);
+  }
+  #rank { position: absolute; left: 14px; top: 14px; display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 10px; }
+  #rankIcon { font-size: 30px; line-height: 1; }
+  #rankName { font-weight: 900; font-size: 18px; line-height: 1.1; }
+  #rankSub { font-size: 12.5px; color: var(--ink-soft); line-height: 1.2; margin-top: 2px; }
+  #rank.pop { animation: pop 0.5s cubic-bezier(.3, 1.8, .5, 1); }
+  @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.14) rotate(-2deg); } 100% { transform: scale(1); } }
+
+  #pips { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 8px 12px; }
+  .pip { width: 15px; height: 15px; border-radius: 50%; background: #ecd9b6; border: 2px solid #d9c095; transition: all 0.35s cubic-bezier(.3, 1.8, .5, 1); }
+  .pip.done { background: var(--green); border-color: var(--green-dark); transform: scale(1.15); }
+  .pip.next { background: #ffe9a8; border-color: var(--orange); animation: pulse 1.1s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.25); } }
+  #pips .goal { font-size: 18px; line-height: 1; margin-left: 2px; }
+
+  #muteBtn {
+    position: fixed; right: 14px; top: 14px; width: 46px; height: 46px; cursor: pointer;
+    font: inherit; font-size: 20px; color: var(--ink); padding: 0;
+  }
+
+  /* --- side journal --- */
+  #feed { position: fixed; right: 14px; top: 74px; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; pointer-events: none; max-width: min(330px, 62vw); transition: opacity 0.6s; }
+  #feed.out { opacity: 0; }
+  .toast { padding: 10px 14px; transform-origin: right center; animation: slideIn 0.55s cubic-bezier(.2, 1.5, .4, 1); transition: all 0.4s ease; }
+  .toast .t { font-weight: 900; font-size: 17px; line-height: 1.2; }
+  .toast .s { font-size: 13.5px; color: var(--ink-soft); margin-top: 3px; line-height: 1.25; }
+  .toast .u { font-size: 13px; font-weight: 900; color: var(--green-dark); margin-top: 6px; line-height: 1.25; }
+  .toast.small { padding: 4px 11px 4px 8px; border-width: 2px; border-radius: 13px; opacity: 0.94; }
+  .toast.small .t { font-size: 12.5px; }
+  .toast.small .s, .toast.small .u { display: none; }
+  .toast.small .t::before { content: "✓ "; color: var(--green-dark); }
+  @keyframes slideIn { from { transform: translateX(120%) rotate(4deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  #hint {
+    position: fixed; left: 50%; bottom: calc(26px + var(--safe-b)); transform: translateX(-50%); pointer-events: none;
+    padding: 9px 18px; font-size: 15.5px; text-align: center; max-width: min(520px, 46vw);
+    opacity: 0; transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  #hint.show { opacity: 1; transform: translateX(-50%) translateY(-6px); }
+
+  /* --- the greeting itself --- */
+  #caption {
+    position: fixed; left: 50%; top: 76px; transform: translateX(-50%) scale(0.9); pointer-events: none;
+    width: max-content; max-width: min(760px, 92vw); padding: 14px 24px; text-align: center;
+    font-weight: 900; font-size: clamp(17px, 2.7vw, 27px); line-height: 1.3; opacity: 0;
+    transition: opacity 0.35s ease, transform 0.45s cubic-bezier(.2, 1.6, .4, 1);
+  }
+  #caption.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  #caption.love { color: #e0407a; border-color: #ffb5d2; font-size: clamp(21px, 3.6vw, 36px); }
+
+  /* The spotlight on the red button, the deleted world, the disco. */
+  #spot {
+    position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.9s ease;
+    background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgba(8, 8, 28, 0) 0, rgba(8, 8, 28, 0) 90px, rgba(8, 8, 28, 0.78) 300px);
+  }
+  #spot.on { opacity: 1; }
+  #flash { position: fixed; inset: 0; pointer-events: none; background: #fff; opacity: 0; z-index: 6; }
+  #disco { position: fixed; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: soft-light; transition: opacity 0.6s; }
+  #disco.on { opacity: 1; animation: disco 2s linear infinite; }
+  @keyframes disco {
+    0%, 100% { background: radial-gradient(circle at 20% 30%, #ff3d7f, transparent 60%), radial-gradient(circle at 80% 70%, #3dc8ff, transparent 60%); }
+    25% { background: radial-gradient(circle at 75% 25%, #ffe03d, transparent 60%), radial-gradient(circle at 25% 75%, #a23dff, transparent 60%); }
+    50% { background: radial-gradient(circle at 80% 70%, #3dff8f, transparent 60%), radial-gradient(circle at 20% 30%, #ff7a3d, transparent 60%); }
+    75% { background: radial-gradient(circle at 25% 75%, #3d6bff, transparent 60%), radial-gradient(circle at 75% 25%, #ff3dd4, transparent 60%); }
+  }
+
+  #deleteDlg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 10, 20, 0.72); z-index: 5; }
+  #deleteDlg .box {
+    width: min(480px, 90vw); padding: 22px 24px; background: #2b2b33; border: 4px solid #0f0f14; outline: 4px solid #6d6d7a;
+    color: #fff; text-align: center; font-weight: 900;
+  }
+  #deleteDlg h3 { margin: 0 0 6px; font-size: 22px; }
+  #deleteDlg p { margin: 0 0 16px; font-size: 14.5px; color: #c9c9d6; font-weight: 700; line-height: 1.4; }
+  #deleteDlg .bar { height: 22px; background: #0f0f14; border: 3px solid #6d6d7a; }
+  #deleteDlg .fill { height: 100%; width: 0; background: #6fe36a; }
+  #deleteDlg .pct { margin-top: 8px; font-size: 14px; color: #6fe36a; }
+
+  #againBtn {
+    position: fixed; left: 50%; bottom: calc(22px + var(--safe-b)); transform: translateX(-50%); padding: 9px 22px;
+    font: inherit; font-weight: 900; font-size: 16px; color: var(--ink); cursor: pointer;
+  }
+
+  #cardBtn {
+    position: fixed; right: 68px; top: 14px; width: 46px; height: 46px; cursor: pointer; z-index: 4;
+    font: inherit; font-size: 20px; color: var(--ink); padding: 0;
+  }
+
+  /* --- speech bubbles --- */
+  #bubbles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .bubble {
+    position: absolute; left: 0; top: 0; padding: 4px 11px; background: #fff; border: 2.5px solid var(--ink);
+    border-radius: 14px; font-weight: 900; font-size: 15px; white-space: nowrap; will-change: transform;
+    box-shadow: 0 3px 0 rgba(90, 58, 34, 0.25);
+  }
+  .bubble::after {
+    content: ""; position: absolute; left: 50%; bottom: -8px; width: 10px; height: 10px; background: #fff;
+    border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink); transform: translateX(-50%) rotate(45deg);
+  }
+  .bubble.goat { background: #fff3c9; font-size: 17px; }
+  .bubble.goat::after { background: #fff3c9; }
+  .bubble.emoji { background: none; border: none; box-shadow: none; font-size: 40px; padding: 0; }
+  .bubble.emoji::after { display: none; }
+
+  /* --- controls --- */
+  #joyZone { position: fixed; left: 0; bottom: 0; width: 55%; height: 68%; touch-action: none; }
+  #joyBase {
+    position: absolute; left: 30px; bottom: calc(30px + var(--safe-b)); width: 132px; height: 132px; border-radius: 50%;
+    background: rgba(255, 246, 228, 0.3); border: 3px solid rgba(255, 246, 228, 0.75);
+    box-shadow: 0 6px 18px rgba(60, 30, 10, 0.2), inset 0 0 22px rgba(255, 255, 255, 0.35);
+    backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); transition: background 0.2s;
+  }
+  #joyBase.active { background: rgba(255, 246, 228, 0.42); }
+  #joyKnob {
+    position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; border-radius: 50%; transform: translate(-50%, -50%);
+    background: var(--cream); border: 3px solid var(--line); box-shadow: 0 4px 0 rgba(90, 58, 34, 0.25), 0 6px 14px rgba(90, 58, 34, 0.25);
+  }
+  .round {
+    position: fixed; border-radius: 50%; border: 4px solid; font: inherit; font-weight: 900; cursor: pointer; padding: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05;
+    transition: transform 0.07s, box-shadow 0.07s; touch-action: none;
+  }
+  #jumpBtn {
+    right: 30px; bottom: calc(34px + var(--safe-b)); width: 108px; height: 108px; font-size: 14px; color: #fff;
+    background: var(--orange); border-color: #ffd0a3; box-shadow: 0 7px 0 var(--orange-dark), 0 12px 22px rgba(90, 40, 10, 0.35);
+    text-shadow: 0 2px 0 var(--orange-dark);
+  }
+  #jumpBtn .arrow { font-size: 34px; margin-bottom: -2px; }
+  #jumpBtn.down { transform: translateY(6px); box-shadow: 0 1px 0 var(--orange-dark), 0 4px 10px rgba(90, 40, 10, 0.35); }
+  #bleatBtn {
+    right: 148px; bottom: calc(26px + var(--safe-b)); width: 68px; height: 68px; font-size: 14px; color: var(--ink);
+    background: var(--cream); border-color: var(--line); box-shadow: 0 5px 0 #d2b98c, 0 9px 16px rgba(90, 40, 10, 0.28);
+  }
+  #bleatBtn.down { transform: translateY(4px); box-shadow: 0 1px 0 #d2b98c, 0 3px 8px rgba(90, 40, 10, 0.28); }
+
+  /* --- screens --- */
+  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+  #start { background: rgba(60, 30, 20, 0.28); transition: opacity 0.7s ease; }
+  #start.out { opacity: 0; pointer-events: none; }
+  #start .panel { max-width: 470px; width: 100%; padding: 26px 28px 28px; animation: letter 0.8s cubic-bezier(.2, 1.5, .4, 1); }
+  @keyframes letter { from { transform: translateY(40px) rotate(-4deg) scale(0.85); opacity: 0; } }
+  #start .emoji { font-size: 58px; line-height: 1; animation: hop 0.7s cubic-bezier(.4, 0, .6, 1) infinite alternate; }
+  #start h1 { margin: 12px 0 4px; font-weight: 900; font-size: clamp(30px, 7vw, 44px); color: #e0407a; line-height: 1.05; }
+  #start p { margin: 0 0 20px; font-size: clamp(15px, 2.6vw, 18px); line-height: 1.4; }
+  .big-btn {
+    font: inherit; font-weight: 900; font-size: clamp(22px, 4vw, 28px); color: #fff; cursor: pointer; padding: 13px 40px 15px;
+    background: var(--orange); border: 4px solid #ffd0a3; border-radius: 26px; text-shadow: 0 2px 0 var(--orange-dark);
+    box-shadow: 0 8px 0 var(--orange-dark), 0 16px 30px rgba(90, 40, 10, 0.4); transition: transform 0.07s, box-shadow 0.07s;
+  }
+  .big-btn:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--orange-dark), 0 6px 12px rgba(90, 40, 10, 0.4); }
+  .how { margin-top: 18px; font-size: clamp(11.5px, 2vw, 13.5px); color: var(--ink-soft); line-height: 1.5; }
+  .how b { color: var(--ink); }
+
+  #loading { background: var(--cream); font-weight: 900; font-size: 20px; gap: 14px; transition: opacity 0.6s ease; z-index: 10; }
+  #loading.out { opacity: 0; pointer-events: none; }
+  #loading .goat { font-size: 60px; animation: hop 0.7s cubic-bezier(.4, 0, .6, 1) infinite alternate; }
+  @keyframes hop { from { transform: translateY(0); } to { transform: translateY(-26px) rotate(-8deg); } }
+
+  @media (max-height: 460px) {
+    #joyBase { width: 112px; height: 112px; left: 22px; bottom: calc(18px + var(--safe-b)); }
+    #jumpBtn { width: 92px; height: 92px; right: 22px; bottom: calc(22px + var(--safe-b)); }
+    #bleatBtn { right: 124px; bottom: calc(16px + var(--safe-b)); width: 58px; height: 58px; font-size: 12px; }
+    #hint { bottom: calc(10px + var(--safe-b)); font-size: 13px; }
+    #feed { top: 66px; }
+    #caption { top: 64px; padding: 9px 18px; }
+    .toast .s { display: none; }
+  }
+  @media (max-width: 560px) {
+    #pips { top: 70px; }
+    #feed { top: 116px; }
+    #hint { max-width: 86vw; bottom: calc(170px + var(--safe-b)); }
+    #caption { top: 68px; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./node_modules/three/build/three.module.js",
+    "three/addons/": "./node_modules/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="warm"></div>
+<div id="spot"></div>
+<div id="disco"></div>
+
+<div id="bubbles"></div>
+
+<div id="hud" class="hidden">
+  <div id="rank" class="card">
+    <div id="rankIcon">🐐</div>
+    <div>
+      <div id="rankName">Домашня коза</div>
+      <div id="rankSub">Стрибучість 100%</div>
+    </div>
+  </div>
+  <div id="pips" class="card"></div>
+</div>
+<button id="muteBtn" class="card hidden" aria-label="Звук">🔊</button>
+<div id="feed"></div>
+<div id="caption" class="card"></div>
+<div id="hint" class="card"></div>
+
+<div id="controls" class="hidden">
+  <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+  <button id="bleatBtn" class="round">Ме-е!</button>
+  <button id="jumpBtn" class="round"><span class="arrow">⤴</span>СТРИБОК</button>
+</div>
+
+<button id="againBtn" class="card hidden">Ще раз 🎂</button>
+<button id="cardBtn" class="card hidden" aria-label="Листівка">✕</button>
+
+<div id="deleteDlg" class="hidden">
+  <div class="box">
+    <h3>Видалити світ?</h3>
+    <p>«Усі проблеми» буде втрачено назавжди!<br>(А це надовго!)</p>
+    <div class="bar"><div class="fill" id="deleteFill"></div></div>
+    <div class="pct" id="deletePct">Видаляємо проблеми… 0%</div>
+  </div>
+</div>
+<div id="flash"></div>
+
+<div id="start" class="screen hidden">
+  <div class="panel card">
+    <div class="emoji">💌</div>
+    <h1>Анастасійко!</h1>
+    <p>Тут для тебе дещо є.<br>Воно з ріжками, стрибає і дуже тебе любить.</p>
+    <button id="playBtn" class="big-btn">Відкрити 🐐</button>
+    <div class="how"><b>Джойстик</b> або <b>WASD</b> — ходити &nbsp;·&nbsp; <b>СТРИБОК</b> або <b>пробіл</b> — стрибати<br><b>Ме-е!</b> або <b>E</b> — мекати</div>
+  </div>
+</div>
+
+<div id="loading" class="screen">
+  <div class="goat">🐐</div>
+  <div>Козочка взуває копита…</div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
